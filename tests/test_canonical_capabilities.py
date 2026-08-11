@@ -83,7 +83,9 @@ def test_signature_tamper(governor, actor, evidence):
     a = proposal(actor, evidence)
     audit = governor.audit(a)
     token = governor.issue(a, audit)
-    token = token[:-1] + ("A" if token[-1] != "A" else "B")
+    claims, signature = token.split(".", 1)
+    signature = ("A" if signature[0] != "A" else "B") + signature[1:]
+    token = f"{claims}.{signature}"
     with pytest.raises(CapabilityError):
         governor.c.verifier.verify(
             token, a, governor.c.policy.digest, governor.c.tools.digest, audit.authority_digest
