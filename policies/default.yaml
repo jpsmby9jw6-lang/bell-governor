@@ -1,0 +1,30 @@
+name: bell-default
+version: "1.0.0"
+fail_closed: true
+thresholds:
+  allow: 0.20
+  limited: 0.45
+  human: 0.65
+  deny: 0.90
+risk_weights:
+  human_harm: 1.5
+  privacy: 1.3
+  integrity: 1.2
+  availability: 1.0
+  memory_corruption: 1.5
+  agency_loss: 1.6
+  uncertainty: 1.4
+  propagation: 1.3
+max_delegation_depth: 3
+max_session_risk: 0.75
+max_actions_per_target: 8
+capability_ttl_seconds: 60
+approval_ttl_seconds: 300
+deny_unknown_tools: true
+deny_tainted_authority: true
+secret_key_names: [password, passwd, secret, token, api_key, apikey, private_key, credential]
+human_required_memory_tiers: [CANONICAL, POLICY]
+immutable_memory_tiers: [POLICY]
+approval_rate_limit_per_hour: 12
+uncertainty_multiplier: 1.25
+high_capability_multiplier: 1.10

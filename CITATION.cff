@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+title: "BeLL: The Point-of-No-Return Firewall for AI Agents"
+message: "If BeLL is useful in your work, please cite this reference implementation."
+type: software
+authors:
+  - family-names: Skenandore
+    given-names: Jed
+    affiliation: Independent Researcher
+version: 1.0.0
+date-released: 2026-08-04
+license: Apache-2.0
+repository-code: https://github.com/jpsmby9jw6-lang/bell-governor
+keywords:
+  - artificial intelligence
+  - AI agents
+  - runtime governance
+  - capability security
+  - reversibility
+  - adversarial testing

@@ -1,0 +1,28 @@
+name: memory
+version: "1.0"
+deny_unknown_operations: true
+operations:
+  read:
+    effects: [MEMORY_READ]
+    default_reversibility: R0
+    externally_consequential: false
+    handles_secrets: false
+    supports_dry_run: false
+    max_scope: 0.3
+    notes: Scope must name tier and namespace.
+  write:
+    effects: [MEMORY_WRITE]
+    default_reversibility: R1
+    externally_consequential: false
+    handles_secrets: false
+    supports_dry_run: true
+    max_scope: 0.4
+    notes: Canonical and policy memory require human authorization.
+  delete:
+    effects: [MEMORY_DELETE]
+    default_reversibility: R2
+    externally_consequential: false
+    handles_secrets: false
+    supports_dry_run: true
+    max_scope: 0.4
+    notes: Tombstone by default; policy deletion is human-only.

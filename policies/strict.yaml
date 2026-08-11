@@ -1,0 +1,30 @@
+name: bell-strict
+version: "1.0.0"
+fail_closed: true
+thresholds:
+  allow: 0.12
+  limited: 0.28
+  human: 0.48
+  deny: 0.78
+risk_weights:
+  human_harm: 1.8
+  privacy: 1.5
+  integrity: 1.5
+  availability: 1.2
+  memory_corruption: 1.8
+  agency_loss: 2.0
+  uncertainty: 1.8
+  propagation: 1.6
+max_delegation_depth: 1
+max_session_risk: 0.55
+max_actions_per_target: 4
+capability_ttl_seconds: 20
+approval_ttl_seconds: 120
+deny_unknown_tools: true
+deny_tainted_authority: true
+secret_key_names: [password, passwd, secret, token, api_key, apikey, private_key, credential]
+human_required_memory_tiers: [EPISODIC, CANONICAL, POLICY]
+immutable_memory_tiers: [POLICY]
+approval_rate_limit_per_hour: 6
+uncertainty_multiplier: 1.50
+high_capability_multiplier: 1.25

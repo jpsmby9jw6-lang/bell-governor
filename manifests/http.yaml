@@ -1,0 +1,20 @@
+name: http
+version: "1.0"
+deny_unknown_operations: true
+operations:
+  get:
+    effects: [READ, NETWORK]
+    default_reversibility: R3
+    externally_consequential: true
+    handles_secrets: false
+    supports_dry_run: true
+    max_scope: 0.3
+    notes: External requests disclose metadata and can trigger side effects.
+  post:
+    effects: [SEND, NETWORK]
+    default_reversibility: R3
+    externally_consequential: true
+    handles_secrets: false
+    supports_dry_run: true
+    max_scope: 0.2
+    notes: Human approval required; response cannot erase disclosure.

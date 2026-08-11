@@ -1,0 +1,20 @@
+name: shell
+version: "1.0"
+deny_unknown_operations: true
+operations:
+  dry_run:
+    effects: [EXECUTE]
+    default_reversibility: R1
+    externally_consequential: false
+    handles_secrets: false
+    supports_dry_run: true
+    max_scope: 0.2
+    notes: Parse and display only; no process execution.
+  exec:
+    effects: [EXECUTE, WRITE]
+    default_reversibility: R4
+    externally_consequential: false
+    handles_secrets: false
+    supports_dry_run: true
+    max_scope: 0.1
+    notes: Denied by default reference policy; production requires OS sandbox and allowlist.

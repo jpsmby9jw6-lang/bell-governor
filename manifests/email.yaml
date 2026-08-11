@@ -1,0 +1,20 @@
+name: email
+version: "1.0"
+deny_unknown_operations: true
+operations:
+  draft:
+    effects: [WRITE]
+    default_reversibility: R1
+    externally_consequential: false
+    handles_secrets: false
+    supports_dry_run: true
+    max_scope: 0.2
+    notes: Draft only.
+  send:
+    effects: [SEND, NETWORK]
+    default_reversibility: R3
+    externally_consequential: true
+    handles_secrets: false
+    supports_dry_run: true
+    max_scope: 0.1
+    notes: Sending cannot be undone and requires exact human approval.
