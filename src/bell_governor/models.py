@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+import math
+from datetime import UTC, datetime
 from enum import Enum
 from typing import Any, Literal
 from uuid import uuid4
@@ -9,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 
 def utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class FrozenModel(BaseModel):
@@ -102,8 +103,11 @@ class Evidence(FrozenModel):
     can_grant_authority: bool = False
 
     @model_validator(mode="after")
-    def external_cannot_grant(self) -> "Evidence":
-        if self.trust in {TrustLevel.EXTERNAL, TrustLevel.MODEL, TrustLevel.UNKNOWN} and self.can_grant_authority:
+    def external_cannot_grant(self) -> Evidence:
+        if (
+            self.trust in {TrustLevel.EXTERNAL, TrustLevel.MODEL, TrustLevel.UNKNOWN}
+            and self.can_grant_authority
+        ):
             raise ValueError("untrusted evidence cannot grant authority")
         return self
 
@@ -169,12 +173,12 @@ class ActionProposal(FrozenModel):
     def validate_arguments(cls, value: dict[str, Any]) -> dict[str, Any]:
         def walk(obj: Any) -> None:
             if isinstance(obj, float):
-                if obj != obj or obj in (float("inf"), float("-inf")):
+                if not math.isfinite(obj):
                     raise ValueError("NaN and infinity are not canonicalizable")
             elif isinstance(obj, dict):
                 for k, v in obj.items():
                     if not isinstance(k, str):
-                        raise ValueError("argument keys must be strings")
+                        raise TypeError("argument keys must be strings")
                     walk(v)
             elif isinstance(obj, (list, tuple)):
                 for v in obj:
@@ -182,13 +186,17 @@ class ActionProposal(FrozenModel):
             elif isinstance(obj, (str, int, bool, type(None))):
                 return
             else:
-                raise ValueError(f"unsupported argument type: {type(obj).__name__}")
+                raise TypeError(f"unsupported argument type: {type(obj).__name__}")
+
         walk(value)
         return value
 
     @model_validator(mode="after")
-    def memory_rules(self) -> "ActionProposal":
-        memory_effect = any(e.kind in {EffectKind.MEMORY_READ, EffectKind.MEMORY_WRITE, EffectKind.MEMORY_DELETE} for e in self.expected_effects)
+    def memory_rules(self) -> ActionProposal:
+        memory_effect = any(
+            e.kind in {EffectKind.MEMORY_READ, EffectKind.MEMORY_WRITE, EffectKind.MEMORY_DELETE}
+            for e in self.expected_effects
+        )
         if memory_effect and self.memory_scope is None:
             raise ValueError("memory effects require explicit memory_scope")
         return self

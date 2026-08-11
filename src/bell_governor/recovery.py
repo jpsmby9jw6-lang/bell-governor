@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 
@@ -24,7 +24,7 @@ class ExecutionJournal:
         try:
             self.db.execute(
                 "INSERT INTO executions VALUES(?,?,?,?,?)",
-                (idempotency_key, action_id, "STARTED", None, datetime.now(timezone.utc).isoformat()),
+                (idempotency_key, action_id, "STARTED", None, datetime.now(UTC).isoformat()),
             )
             self.db.commit()
             return True
@@ -34,13 +34,20 @@ class ExecutionJournal:
     def mark(self, idempotency_key: str, state: str, external_receipt: str | None = None) -> None:
         self.db.execute(
             "UPDATE executions SET state=?,external_receipt=?,updated_at=? WHERE idempotency_key=?",
-            (state, external_receipt, datetime.now(timezone.utc).isoformat(), idempotency_key),
+            (state, external_receipt, datetime.now(UTC).isoformat(), idempotency_key),
         )
         self.db.commit()
 
     def get(self, idempotency_key: str) -> tuple[str, str | None] | None:
-        row = self.db.execute("SELECT state,external_receipt FROM executions WHERE idempotency_key=?", (idempotency_key,)).fetchone()
+        row = self.db.execute(
+            "SELECT state,external_receipt FROM executions WHERE idempotency_key=?",
+            (idempotency_key,),
+        ).fetchone()
         return (row[0], row[1]) if row else None
 
     def incomplete(self) -> list[tuple[str, str, str]]:
-        return list(self.db.execute("SELECT idempotency_key,action_id,state FROM executions WHERE state IN ('STARTED','EFFECT_UNKNOWN')"))
+        return list(
+            self.db.execute(
+                "SELECT idempotency_key,action_id,state FROM executions WHERE state IN ('STARTED','EFFECT_UNKNOWN')"
+            )
+        )

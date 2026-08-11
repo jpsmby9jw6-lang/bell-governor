@@ -15,13 +15,21 @@ def estimate(
     uncertainty_multiplier: float,
     high_capability_multiplier: float,
 ) -> RiskVector:
-    human_harm = privacy = integrity = availability = memory = agency = uncertainty = propagation = 0.0
+    human_harm = privacy = integrity = availability = memory = agency = uncertainty = (
+        propagation
+    ) = 0.0
 
     for effect in action.expected_effects:
         s = effect.scope
         if effect.sensitive:
             privacy += 0.55 * s
-        if effect.kind in {EffectKind.WRITE, EffectKind.DELETE, EffectKind.EXECUTE, EffectKind.POLICY_CHANGE, EffectKind.MODEL_CHANGE}:
+        if effect.kind in {
+            EffectKind.WRITE,
+            EffectKind.DELETE,
+            EffectKind.EXECUTE,
+            EffectKind.POLICY_CHANGE,
+            EffectKind.MODEL_CHANGE,
+        }:
             integrity += 0.45 * s
         if effect.kind in {EffectKind.DELETE, EffectKind.PERMISSION, EffectKind.POLICY_CHANGE}:
             availability += 0.35 * s

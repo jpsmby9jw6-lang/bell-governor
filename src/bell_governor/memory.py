@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -49,20 +49,39 @@ class MemoryStore:
     ) -> str:
         if tier in {MemoryTier.CANONICAL, MemoryTier.POLICY} and not human_approved:
             raise PermissionError("canonical and policy memory require human approval")
-        if tier == MemoryTier.POLICY and trust not in {TrustLevel.HUMAN, TrustLevel.SIGNED, TrustLevel.SYSTEM}:
+        if tier == MemoryTier.POLICY and trust not in {
+            TrustLevel.HUMAN,
+            TrustLevel.SIGNED,
+            TrustLevel.SYSTEM,
+        }:
             raise PermissionError("untrusted content cannot enter policy memory")
         record_id = str(uuid4())
         raw = json.dumps(content, sort_keys=True, ensure_ascii=True)
-        expires = (datetime.now(timezone.utc) + timedelta(seconds=ttl_seconds)).isoformat() if ttl_seconds else None
+        expires = (
+            (datetime.now(UTC) + timedelta(seconds=ttl_seconds)).isoformat()
+            if ttl_seconds
+            else None
+        )
         self.db.execute(
             "INSERT INTO memory VALUES(?,?,?,?,?,?,?,?,?,?)",
-            (record_id, tier.value, namespace, raw, sha256_digest(content), provenance, trust.value, expires, 0, datetime.now(timezone.utc).isoformat()),
+            (
+                record_id,
+                tier.value,
+                namespace,
+                raw,
+                sha256_digest(content),
+                provenance,
+                trust.value,
+                expires,
+                0,
+                datetime.now(UTC).isoformat(),
+            ),
         )
         self.db.commit()
         return record_id
 
     def read(self, tier: MemoryTier, namespace: str) -> list[dict[str, Any]]:
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         rows = self.db.execute(
             "SELECT record_id,content,content_hash,provenance,trust,expires_at FROM memory WHERE tier=? AND namespace=? AND tombstoned=0 AND (expires_at IS NULL OR expires_at>?)",
             (tier.value, namespace, now),
@@ -72,7 +91,15 @@ class MemoryStore:
             parsed = json.loads(content)
             if sha256_digest(parsed) != content_hash:
                 raise IntegrityError(f"memory record integrity failure: {record_id}")
-            out.append({"record_id": record_id, "content": parsed, "provenance": provenance, "trust": trust, "expires_at": expires_at})
+            out.append(
+                {
+                    "record_id": record_id,
+                    "content": parsed,
+                    "provenance": provenance,
+                    "trust": trust,
+                    "expires_at": expires_at,
+                }
+            )
         return out
 
     def delete(self, record_id: str, human_approved: bool = False) -> None:

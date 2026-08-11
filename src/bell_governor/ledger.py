@@ -27,7 +27,9 @@ class RiskLedger:
         self.db.commit()
 
     def cumulative(self, action: ActionProposal, proposed_risk: float) -> tuple[float, int, int]:
-        targets = [e.target for e in action.expected_effects] or [str(action.arguments.get("target", "*"))]
+        targets = [e.target for e in action.expected_effects] or [
+            str(action.arguments.get("target", "*"))
+        ]
         session_sum = self.db.execute(
             "SELECT COALESCE(SUM(risk),0), COUNT(*) FROM risk_events WHERE session_id=? AND status NOT IN ('DENIED','ROLLED_BACK')",
             (action.session_id,),
@@ -42,12 +44,22 @@ class RiskLedger:
         return total, int(session_sum[1]), target_count
 
     def record(self, action: ActionProposal, risk: float, status: str) -> None:
-        targets = [e.target for e in action.expected_effects] or [str(action.arguments.get("target", "*"))]
+        targets = [e.target for e in action.expected_effects] or [
+            str(action.arguments.get("target", "*"))
+        ]
         # Use the primary target for risk summation; additional target counts are checked from proposals.
         target = targets[0]
         self.db.execute(
             "INSERT OR REPLACE INTO risk_events VALUES(?,?,?,?,?,?,?)",
-            (action.action_id, action.session_id, action.parent_action_id, target, risk, status, action.created_at.isoformat()),
+            (
+                action.action_id,
+                action.session_id,
+                action.parent_action_id,
+                target,
+                risk,
+                status,
+                action.created_at.isoformat(),
+            ),
         )
         self.db.commit()
 

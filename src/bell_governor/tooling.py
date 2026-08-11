@@ -7,8 +7,8 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
 from .canonical import sha256_digest
-from .models import EffectKind, Reversibility
 from .exceptions import PolicyError
+from .models import EffectKind, Reversibility
 
 
 class OperationManifest(BaseModel):
@@ -33,10 +33,12 @@ class ToolManifest(BaseModel):
 class ToolRegistry:
     def __init__(self, manifests: dict[str, ToolManifest]):
         self._manifests = dict(manifests)
-        self.digest = sha256_digest({k: v.model_dump(mode="json") for k, v in sorted(manifests.items())})
+        self.digest = sha256_digest(
+            {k: v.model_dump(mode="json") for k, v in sorted(manifests.items())}
+        )
 
     @classmethod
-    def from_yaml_dir(cls, path: str | Path) -> "ToolRegistry":
+    def from_yaml_dir(cls, path: str | Path) -> ToolRegistry:
         manifests: dict[str, ToolManifest] = {}
         for file in sorted(Path(path).glob("*.yaml")):
             raw = yaml.safe_load(file.read_text(encoding="utf-8"))

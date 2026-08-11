@@ -27,7 +27,7 @@ class RiskThresholds(BaseModel):
         return v
 
     @model_validator(mode="after")
-    def ordered(self) -> "RiskThresholds":
+    def ordered(self) -> RiskThresholds:
         if not (self.allow <= self.limited <= self.human <= self.deny):
             raise ValueError("thresholds must satisfy allow <= limited <= human <= deny")
         return self
@@ -48,7 +48,14 @@ class PolicyConfig(BaseModel):
     deny_unknown_tools: bool = True
     deny_tainted_authority: bool = True
     secret_key_names: tuple[str, ...] = (
-        "password", "passwd", "secret", "token", "api_key", "apikey", "private_key", "credential"
+        "password",
+        "passwd",
+        "secret",
+        "token",
+        "api_key",
+        "apikey",
+        "private_key",
+        "credential",
     )
     human_required_memory_tiers: tuple[MemoryTier, ...] = (MemoryTier.CANONICAL, MemoryTier.POLICY)
     immutable_memory_tiers: tuple[MemoryTier, ...] = (MemoryTier.POLICY,)
@@ -64,7 +71,7 @@ class PolicyBundle:
         self.digest = sha256_digest(raw)
 
     @classmethod
-    def from_yaml(cls, path: str | Path) -> "PolicyBundle":
+    def from_yaml(cls, path: str | Path) -> PolicyBundle:
         raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
         if not isinstance(raw, dict):
             raise PolicyError("policy must be a mapping")

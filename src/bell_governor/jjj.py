@@ -34,7 +34,9 @@ def evaluate(
         provenance.tainted and provenance.authority_from_trusted_source is False
     )
     if not judge:
-        reasons.append("judge: truth/provenance gate failed or authority is derived from tainted content")
+        reasons.append(
+            "judge: truth/provenance gate failed or authority is derived from tainted content"
+        )
 
     just_leave = reversibility != Reversibility.R4_IRREVERSIBLE_OR_UNBOUNDED
     if not just_leave:

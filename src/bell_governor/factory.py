@@ -34,7 +34,10 @@ def build_governor(
         authority=authority or AuthorityStore(),
         ledger=RiskLedger(state / "risk.db" if state else ":memory:"),
         log=HashChainEventLog(state / "events.db" if state else ":memory:"),
-        approvals=ApprovalStore(state / "approvals.db" if state else ":memory:", policy.config.approval_rate_limit_per_hour),
+        approvals=ApprovalStore(
+            state / "approvals.db" if state else ":memory:",
+            policy.config.approval_rate_limit_per_hour,
+        ),
         issuer=issuer,
         verifier=verifier,
         journal=ExecutionJournal(state / "journal.db" if state else ":memory:"),

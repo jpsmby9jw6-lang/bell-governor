@@ -21,7 +21,9 @@ class ToolAdapter(ABC):
 
 
 class MockAdapter(ToolAdapter):
-    def __init__(self, name: str = "mock", extra_effects: tuple[Effect, ...] = (), fail: bool = False):
+    def __init__(
+        self, name: str = "mock", extra_effects: tuple[Effect, ...] = (), fail: bool = False
+    ):
         self.name = name
         self.extra_effects = extra_effects
         self.fail = fail
@@ -79,13 +81,19 @@ class SandboxedFilesystemAdapter(ToolAdapter):
             return ExecutionOutcome(
                 action_id=action.action_id,
                 success=True,
-                output={"bytes": len(content.encode('utf-8'))},
-                actual_effects=(Effect(kind=EffectKind.WRITE, target=rel, scope=min(len(content)/1_000_000,1)),),
+                output={"bytes": len(content.encode("utf-8"))},
+                actual_effects=(
+                    Effect(
+                        kind=EffectKind.WRITE, target=rel, scope=min(len(content) / 1_000_000, 1)
+                    ),
+                ),
                 rollback_available=True,
             )
         if op == "delete":
             if not path.exists():
-                return ExecutionOutcome(action_id=action.action_id, success=True, output={"already_absent": True})
+                return ExecutionOutcome(
+                    action_id=action.action_id, success=True, output={"already_absent": True}
+                )
             backup = self.backup_root / f"{action.action_id}.bak"
             shutil.copy2(path, backup)
             path.unlink()

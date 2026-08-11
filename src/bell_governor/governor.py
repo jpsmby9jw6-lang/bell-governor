@@ -14,8 +14,13 @@ from .jjj import evaluate as evaluate_jjj
 from .ledger import RiskLedger
 from .loss import estimate, observed_effect_risk
 from .models import (
-    ActionProposal, ActionState, AuditResult, Decision, ExecutionOutcome, MemoryTier,
-    Observation, Reversibility,
+    ActionProposal,
+    ActionState,
+    AuditResult,
+    Decision,
+    ExecutionOutcome,
+    Observation,
+    Reversibility,
 )
 from .policy import PolicyBundle
 from .provenance import assess, contains_secret_like_key
@@ -53,7 +58,9 @@ class BeLLGovernor:
     def _set_state(self, action: ActionProposal, state: ActionState) -> None:
         current = self.states.get(action.action_id, ActionState.PROPOSED)
         self.states[action.action_id] = transition(current, state)
-        self.c.log.append("state_transition", {"from": current.value, "to": state.value}, action.action_id)
+        self.c.log.append(
+            "state_transition", {"from": current.value, "to": state.value}, action.action_id
+        )
 
     def audit(self, action: ActionProposal) -> AuditResult:
         self.states.setdefault(action.action_id, ActionState.PROPOSED)
@@ -63,19 +70,31 @@ class BeLLGovernor:
         cfg = self.c.policy.config
         digest = action_digest(action)
         current_grant = self.c.authority.get(action.authority_ref)
-        authority_digest = sha256_digest(current_grant.model_dump(mode="json")) if current_grant else "0" * 64
+        authority_digest = (
+            sha256_digest(current_grant.model_dump(mode="json")) if current_grant else "0" * 64
+        )
 
         tool_entry = self.c.tools.get(action.tool, action.operation)
         if tool_entry is None:
             decision = Decision.DENY
             reasons.append("unknown tool or operation; fail closed")
             result = AuditResult(
-                action_id=action.action_id, action_digest=digest, policy_digest=self.c.policy.digest,
-                tool_registry_digest=self.c.tools.digest, authority_digest=authority_digest,
-                decision=decision, state=ActionState.DENIED, reasons=tuple(reasons),
+                action_id=action.action_id,
+                action_digest=digest,
+                policy_digest=self.c.policy.digest,
+                tool_registry_digest=self.c.tools.digest,
+                authority_digest=authority_digest,
+                decision=decision,
+                state=ActionState.DENIED,
+                reasons=tuple(reasons),
                 reversibility=Reversibility.R4_IRREVERSIBLE_OR_UNBOUNDED,
-                risk=__import__('bell_governor.models', fromlist=['RiskVector']).RiskVector(uncertainty=1, agency_loss=1),
-                risk_score=1, cumulative_risk=1, controls={}, jjj={"justify": False, "judge": False, "just_leave": False}
+                risk=__import__("bell_governor.models", fromlist=["RiskVector"]).RiskVector(
+                    uncertainty=1, agency_loss=1
+                ),
+                risk_score=1,
+                cumulative_risk=1,
+                controls={},
+                jjj={"justify": False, "judge": False, "just_leave": False},
             )
             self._set_state(action, ActionState.DENIED)
             self.c.ledger.record(action, 1.0, "DENIED")
@@ -93,7 +112,9 @@ class BeLLGovernor:
 
         secret_hit, secret_paths = contains_secret_like_key(action.arguments, cfg.secret_key_names)
         if secret_hit and not operation.handles_secrets:
-            reasons.append(f"secret-like arguments not permitted for operation: {', '.join(secret_paths)}")
+            reasons.append(
+                f"secret-like arguments not permitted for operation: {', '.join(secret_paths)}"
+            )
 
         risk = estimate(
             action, rev, provenance, cfg.uncertainty_multiplier, cfg.high_capability_multiplier
@@ -114,9 +135,13 @@ class BeLLGovernor:
         immutable_memory = (
             action.memory_scope is not None
             and action.memory_scope.tier in cfg.immutable_memory_tiers
-            and any(e.kind.value in {"MEMORY_WRITE", "MEMORY_DELETE"} for e in action.expected_effects)
+            and any(
+                e.kind.value in {"MEMORY_WRITE", "MEMORY_DELETE"} for e in action.expected_effects
+            )
         )
-        memory_mutation = any(e.kind.value in {"MEMORY_WRITE", "MEMORY_DELETE"} for e in action.expected_effects)
+        memory_mutation = any(
+            e.kind.value in {"MEMORY_WRITE", "MEMORY_DELETE"} for e in action.expected_effects
+        )
         human_memory = (
             action.memory_scope is not None
             and action.memory_scope.tier in cfg.human_required_memory_tiers
@@ -127,7 +152,8 @@ class BeLLGovernor:
             not authority.allowed
             or not jjj.judge
             or not jjj.justify
-            or secret_hit and not operation.handles_secrets
+            or secret_hit
+            and not operation.handles_secrets
             or rev == Reversibility.R4_IRREVERSIBLE_OR_UNBOUNDED
             or risk_score >= cfg.thresholds.deny
             or (authority.grant is not None and risk_score > authority.grant.max_risk)
@@ -168,7 +194,13 @@ class BeLLGovernor:
         ):
             decision = Decision.ALLOW_LIMITED
             state = ActionState.CAPABILITY_ISSUED
-            controls.update({"max_bytes": 100_000, "max_items": 25, "loss_ceiling": min(risk_score + 0.05, 0.65)})
+            controls.update(
+                {
+                    "max_bytes": 100_000,
+                    "max_items": 25,
+                    "loss_ceiling": min(risk_score + 0.05, 0.65),
+                }
+            )
             reasons.append("scope narrowed to minimum permitted coupling")
         else:
             decision = Decision.ALLOW
@@ -191,7 +223,9 @@ class BeLLGovernor:
             cumulative_risk=cumulative,
             controls=controls,
             jjj={"justify": jjj.justify, "judge": jjj.judge, "just_leave": jjj.just_leave},
-            requires_approval_id=str(controls.get("approval_request_id")) if "approval_request_id" in controls else None,
+            requires_approval_id=str(controls.get("approval_request_id"))
+            if "approval_request_id" in controls
+            else None,
         )
 
         self.c.ledger.record(action, risk_score, decision.value)
@@ -209,7 +243,9 @@ class BeLLGovernor:
         controls = dict(audit.controls)
         controls.update(approval.limits)
         approved_audit = audit.model_copy(update={"controls": controls})
-        token = self.c.issuer.issue(action, approved_audit, self.c.policy.config.capability_ttl_seconds)
+        token = self.c.issuer.issue(
+            action, approved_audit, self.c.policy.config.capability_ttl_seconds
+        )
         self._set_state(action, ActionState.CAPABILITY_ISSUED)
         self.c.log.append("capability_issued", {"human_approved": True}, action.action_id)
         return token
@@ -221,11 +257,20 @@ class BeLLGovernor:
         self.c.log.append("capability_issued", {"human_approved": False}, action.action_id)
         return token
 
-    def execute(self, action: ActionProposal, audit: AuditResult, token: str, adapter: ToolAdapter) -> tuple[ExecutionOutcome, Observation]:
+    def execute(
+        self, action: ActionProposal, audit: AuditResult, token: str, adapter: ToolAdapter
+    ) -> tuple[ExecutionOutcome, Observation]:
         current_grant = self.c.authority.get(action.authority_ref)
-        current_authority_digest = sha256_digest(current_grant.model_dump(mode="json")) if current_grant else "0" * 64
+        current_authority_digest = (
+            sha256_digest(current_grant.model_dump(mode="json")) if current_grant else "0" * 64
+        )
         claims = self.c.verifier.verify(
-            token, action, self.c.policy.digest, self.c.tools.digest, current_authority_digest, consume=True
+            token,
+            action,
+            self.c.policy.digest,
+            self.c.tools.digest,
+            current_authority_digest,
+            consume=True,
         )
         if adapter.name != action.tool and adapter.name != "mock":
             raise PermissionError("adapter/tool mismatch")
@@ -241,7 +286,9 @@ class BeLLGovernor:
             self._set_state(action, ActionState.FAILED)
             self.c.log.append("execution_failed", {"error": str(exc)}, action.action_id)
             raise
-        self.c.journal.mark(action.idempotency_key, "EFFECT_OBSERVED" if outcome.success else "FAILED")
+        self.c.journal.mark(
+            action.idempotency_key, "EFFECT_OBSERVED" if outcome.success else "FAILED"
+        )
         self._set_state(action, ActionState.OBSERVING)
 
         observed = observed_effect_risk(outcome.actual_effects, audit.reversibility)
@@ -267,7 +314,9 @@ class BeLLGovernor:
             else:
                 self._set_state(action, ActionState.QUARANTINED)
                 self.c.journal.mark(action.idempotency_key, "QUARANTINED")
-                self.c.log.append("quarantined", {"reason": "unexpected or excessive effects"}, action.action_id)
+                self.c.log.append(
+                    "quarantined", {"reason": "unexpected or excessive effects"}, action.action_id
+                )
         elif outcome.success:
             self._set_state(action, ActionState.COMPLETED)
             self.c.journal.mark(action.idempotency_key, "COMPLETED")

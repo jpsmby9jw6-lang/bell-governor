@@ -29,7 +29,9 @@ def _normalize(obj: Any) -> Any:
 def canonical_json(obj: Any) -> str:
     if hasattr(obj, "model_dump"):
         obj = obj.model_dump(mode="python")
-    return json.dumps(_normalize(obj), ensure_ascii=True, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return json.dumps(
+        _normalize(obj), ensure_ascii=True, sort_keys=True, separators=(",", ":"), allow_nan=False
+    )
 
 
 def sha256_digest(obj: Any) -> str:

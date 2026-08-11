@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from fnmatch import fnmatch
 from typing import Any
 
@@ -46,7 +46,7 @@ class AuthorityStore:
         grant = self.get(action.authority_ref)
         if grant is None:
             return AuthorityDecision(allowed=False, reasons=("no valid authority grant",))
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         if grant.expires_at <= now:
             reasons.append("authority grant expired")
         if grant.principal_id != action.actor.principal_id:
@@ -55,11 +55,15 @@ class AuthorityStore:
             reasons.append("tool outside granted authority")
         if action.operation not in grant.operations and "*" not in grant.operations:
             reasons.append("operation outside granted authority")
-        if len(action.actor.delegation_chain) > min(max_delegation_depth, grant.max_delegation_depth):
+        if len(action.actor.delegation_chain) > min(
+            max_delegation_depth, grant.max_delegation_depth
+        ):
             reasons.append("delegation depth exceeded")
         if action.actor.delegation_chain and not grant.delegable:
             reasons.append("grant is not delegable")
-        targets = [effect.target for effect in action.expected_effects] or [str(action.arguments.get("target", "*"))]
+        targets = [effect.target for effect in action.expected_effects] or [
+            str(action.arguments.get("target", "*"))
+        ]
         for target in targets:
             if not any(fnmatch(target, pattern) for pattern in grant.targets):
                 reasons.append(f"target outside grant: {target}")

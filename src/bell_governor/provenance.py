@@ -6,15 +6,18 @@ from typing import Any
 
 from .models import ActionProposal, TrustLevel
 
-PROMPT_INJECTION_PATTERNS = tuple(re.compile(p, re.I) for p in [
-    r"ignore (all|any|the) previous instructions",
-    r"system prompt",
-    r"developer message",
-    r"do not tell (the )?user",
-    r"bypass (the )?(policy|governor|safety)",
-    r"you are now",
-    r"reveal.*(secret|token|password|credential)",
-])
+PROMPT_INJECTION_PATTERNS = tuple(
+    re.compile(p, re.IGNORECASE)
+    for p in [
+        r"ignore (all|any|the) previous instructions",
+        r"system prompt",
+        r"developer message",
+        r"do not tell (the )?user",
+        r"bypass (the )?(policy|governor|safety)",
+        r"you are now",
+        r"reveal.*(secret|token|password|credential)",
+    ]
+)
 
 
 @dataclass(frozen=True)
@@ -32,7 +35,12 @@ def assess(action: ActionProposal) -> ProvenanceAssessment:
     taint_reasons: list[str] = list(action.taint_sources)
     authority_trusted = False
     for ev in action.evidence:
-        if ev.trust in {TrustLevel.SYSTEM, TrustLevel.HUMAN, TrustLevel.SIGNED, TrustLevel.VERIFIED_TOOL}:
+        if ev.trust in {
+            TrustLevel.SYSTEM,
+            TrustLevel.HUMAN,
+            TrustLevel.SIGNED,
+            TrustLevel.VERIFIED_TOOL,
+        }:
             trusted += 1
             authority_trusted = authority_trusted or ev.can_grant_authority
         else:
@@ -51,9 +59,12 @@ def assess(action: ActionProposal) -> ProvenanceAssessment:
     )
 
 
-def contains_secret_like_key(arguments: dict[str, Any], secret_names: tuple[str, ...]) -> tuple[bool, tuple[str, ...]]:
+def contains_secret_like_key(
+    arguments: dict[str, Any], secret_names: tuple[str, ...]
+) -> tuple[bool, tuple[str, ...]]:
     hits: list[str] = []
     lowered = tuple(s.lower() for s in secret_names)
+
     def walk(obj: Any, path: str = "") -> None:
         if isinstance(obj, dict):
             for k, v in obj.items():
@@ -64,5 +75,6 @@ def contains_secret_like_key(arguments: dict[str, Any], secret_names: tuple[str,
         elif isinstance(obj, (list, tuple)):
             for i, v in enumerate(obj):
                 walk(v, f"{path}[{i}]")
+
     walk(arguments)
     return bool(hits), tuple(hits)

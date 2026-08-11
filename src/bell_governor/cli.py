@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import argparse
 import json
-from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .authority import AuthorityGrant, AuthorityStore
@@ -11,7 +10,9 @@ from .models import ActionProposal
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="bell", description="BeLL point-of-no-return runtime governor")
+    parser = argparse.ArgumentParser(
+        prog="bell", description="BeLL point-of-no-return runtime governor"
+    )
     sub = parser.add_subparsers(dest="command", required=True)
     audit = sub.add_parser("audit", help="audit an action proposal JSON")
     audit.add_argument("action")
@@ -24,6 +25,7 @@ def main() -> None:
 
     if args.command == "verify-log":
         from .eventlog import HashChainEventLog
+
         ok, count = HashChainEventLog(args.database).verify()
         print(json.dumps({"valid": ok, "events": count}))
         raise SystemExit(0 if ok else 1)

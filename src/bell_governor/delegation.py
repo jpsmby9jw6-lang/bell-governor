@@ -6,7 +6,9 @@ from .authority import AuthorityGrant
 from .models import ActorContext
 
 
-def delegate_actor(parent: ActorContext, child_actor_id: str, child_model_id: str | None = None) -> ActorContext:
+def delegate_actor(
+    parent: ActorContext, child_actor_id: str, child_model_id: str | None = None
+) -> ActorContext:
     return ActorContext(
         actor_id=child_actor_id,
         principal_id=parent.principal_id,
